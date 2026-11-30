@@ -54,7 +54,7 @@ The metadata records P- and S-arrival sample indices. The S--P interval was calc
 \section{Methods}
 The CSV was read with pandas. NumPy was used to derive the S--P interval and calculate evaluation metrics; SciPy's \texttt{curve\_fit} was used for the fitted models; and Matplotlib produced the figures. The project pins the requested analysis-library versions in \texttt{requirements.txt}.
 
-The reported run used Python 3.11.16, NumPy 1.26.4, SciPy 1.13.0, pandas 2.2.1, and Matplotlib 3.8.4, as recorded by the pipeline. The Snakemake workflow is pinned at 7.32.4, with PuLP 2.7.0 pinned for compatibility.
+The reported run used Python 3.11.15, NumPy 1.26.4, SciPy 1.13.0, pandas 2.2.1, and Matplotlib 3.8.4, as recorded by the pipeline. The Snakemake workflow is pinned at 9.11.2, with PuLP 2.8.0 pinned for workflow compatibility.
 
 For RQ1, distance $d$ was modeled from S--P time $\Delta t$ using three forms:
 \begin{align}
@@ -133,7 +133,7 @@ This study analyzes metadata only. It cannot inspect waveform shape, recompute S
 On a source-ID-separated test split, adding source depth improved P--S-based distance estimates over linear and quadratic timing-only fits. In an event-level ML subset, magnitude remained positively associated with median SNR after controlling for distance and depth, although the metadata-only model left substantial variation unexplained.
 
 \section{Reproducibility}
-The code, pinned analysis dependencies, metadata archive, tables, and figures are in the project directory. From the repository root, install dependencies with \texttt{pip install -r requirements.txt}, then reproduce all tables and figures with \texttt{XDG\_CACHE\_HOME=/tmp/snakemake-cache snakemake --cores 1}. On systems with a writable user cache, \texttt{snakemake --cores 1} is sufficient. The public GitHub repository link will be added here after publication: \texttt{[repository URL]}. The same dataset link is in the repository README.
+The code, pinned analysis dependencies, metadata archive, tables, and figures are in the project repository. On Windows, create Python 3.11 environment with \texttt{py -3.11 -m venv .venv}, install the dependencies with \texttt{.venv\textbackslash Scripts\textbackslash python -m pip install -r requirements.txt}, run \texttt{.venv\textbackslash Scripts\textbackslash python -m snakemake --cores 1}, and run tests with \texttt{.venv\textbackslash Scripts\textbackslash python -m pytest -q}. The public GitHub repository link will be added here after publication: \texttt{[repository URL]}. The same dataset link is in the repository README.
 
 \section{Contribution Statement}
 \begin{table}[t]

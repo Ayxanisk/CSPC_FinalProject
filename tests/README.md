@@ -1,5 +1,11 @@
 # Tests
 
-Add pytest checks for the team's own data parsing, derived variables, and model
-or summary functions. Tests should use small synthetic fixtures so they do not
-need to load the full metadata archive.
+`test_analysis.py` uses small synthetic pandas DataFrames. It does not load the
+full STEAD archive, so tests are fast and verify only basic parsing and metric
+behavior.
+
+Run from the repository root:
+
+```powershell
+.venv\Scripts\python -m pytest -q
+```

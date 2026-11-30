@@ -1,63 +1,87 @@
-# STEAD Metadata Project
+# STEAD Metadata Analysis
 
-This project will study physical relationships in the metadata supplied with the
-STanford EArthquake Dataset (STEAD). The current data file is
-`data/raw/merge.csv.zip`.
+This student project analyzes the supplied STEAD metadata archive. It uses
+pandas to read and filter data, NumPy for calculations, SciPy for fitting, and
+Matplotlib for plots.
 
-## Current scope
+> **Important:** `data/raw/merge.csv.zip` contains metadata only. It does not
+> contain waveform or HDF5 files, so this project does **not** perform FFT or
+> waveform-based machine learning.
 
-The supplied archive contains a metadata CSV, not the waveform HDF5 file. It
-supports analyses of event distance, P/S arrival picks, magnitude, depth, and
-signal-to-noise ratio (SNR). It does not support FFT or waveform-based
-earthquake/noise classification. The proposed questions and analysis plan are in
+## Research questions
+
+- **RQ1:** How well does P–S arrival time estimate source-to-station distance,
+  and does source depth improve the estimate?
+- **RQ2:** For local-magnitude (ML) earthquakes, is median SNR associated with
+  magnitude after accounting for distance and depth?
+
+The full method and limitations are documented in
 [`docs/research_questions.md`](docs/research_questions.md).
 
-## Dataset snapshot
+## Project structure
 
-The archive has 1,265,657 metadata rows: 1,030,231 local-earthquake traces and
-235,426 noise traces. The noise rows do not have earthquake magnitude, distance,
-arrival-pick, or SNR values. Among earthquake rows, 724,824 use the local
-magnitude scale (`ml`). The analysis applies additional complete-case filters;
-its final sample counts are written to `results/tables/dataset_summary.csv`.
+```text
+data/                 The original ZIP archive and data notes
+src/                  Python analysis functions
+results/tables/       CSV output from the analysis
+results/figures/      PNG plots from the analysis
+docs/                 Research and course documentation
+tests/                Small pytest tests using synthetic data
+```
 
-## Reproducing the analysis
+## Setup on Windows
 
-The requested scientific packages and Snakemake are pinned in
-[`requirements.txt`](requirements.txt). From the repository root, install them
-in a Python 3.11 environment with `python -m venv .venv` and
-`.venv/bin/python -m pip install -r requirements.txt`, then run
-`.venv/bin/snakemake --cores 1`. The workspace points Pylance at this `.venv`.
-The workflow writes tables to `results/tables/` and figures to
-`results/figures/`.
-If the user's cache directory is read-only, set `XDG_CACHE_HOME` to a writable
-location before running Snakemake (for example, `XDG_CACHE_HOME=/tmp/snakemake-cache`).
+Use Python 3.11. From the repository root:
 
-## Current analysis snapshot
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install -r requirements.txt
+```
 
-- RQ1: the depth-aware model achieved held-out MAE 4.871 km, RMSE 9.663 km, and
-  R² 0.9606. The linear timing-only model achieved 5.823 km, 11.281 km, and
-  0.9464 respectively.
-- RQ2: after event-level aggregation and adjustment for distance and depth, the
-  fitted ML coefficient was +8.659 dB per magnitude unit (95% CI 8.613 to
-  8.705; model-based p < 0.001). The event-level model R² was 0.349.
+## Run the analysis
 
-The analysis was rerun with the requested NumPy, SciPy, pandas, and Matplotlib
-pins. Actual versions are recorded in `results/tables/software_versions.csv`.
+```powershell
+.venv\Scripts\python -m snakemake --cores 1
+```
 
-## Source
+To run only the Python script:
 
-The project page supplied by the team is
-[Stanford Earthquake Dataset (STEAD) on Kaggle](https://www.kaggle.com/datasets/isevilla/stanford-earthquake-dataset-stead?resource=download).
-The STEAD dataset and its data-access notes are maintained by the original
-authors at [smousavi05/STEAD](https://github.com/smousavi05/STEAD). The dataset
-paper is Mousavi et al. (2019), “STanford EArthquake Dataset (STEAD): A Global
-Data Set of Seismic Signals for AI,” *IEEE Access*,
-[doi:10.1109/ACCESS.2019.2947848](https://doi.org/10.1109/ACCESS.2019.2947848).
+```powershell
+.venv\Scripts\python src\analysis.py --archive data\raw\merge.csv.zip
+```
 
-## Status
+## Run tests
 
-The research questions, analysis code, initial results, figures, and paper
-draft are in place. The public GitHub URL, team author/contribution details,
-pytest tests, and any further revisions remain to be completed.
+```powershell
+.venv\Scripts\python -m pytest -q
+```
+
+The Snakemake workflow reads `data/raw/merge.csv.zip` and writes CSV tables to
+`results/tables/` and figures to `results/figures/`.
+
+## Dataset
+
+The supplied archive contains 1,265,657 metadata rows. It includes
+1,030,231 local-earthquake rows and 235,426 noise rows. Noise rows do not contain
+the earthquake variables used by RQ1 and RQ2.
+
+Source: [STEAD on Kaggle](https://www.kaggle.com/datasets/isevilla/stanford-earthquake-dataset-stead?resource=download).
+The original dataset paper is [Mousavi et al. (2019)](https://doi.org/10.1109/ACCESS.2019.2947848).
+
+## Main findings
+
+- RQ1: The depth-aware model produced lower held-out error than the linear
+  P–S-only model.
+- RQ2: The event-level model found a positive adjusted association between ML
+  magnitude and median SNR. This is descriptive, not a causal conclusion.
+
+Regenerate the analysis before relying on numbers in the paper. Actual software
+versions are saved in `results/tables/software_versions.csv`.
+
+## Before submission
+
+The team must still add the public repository URL, accurate team names and
+contributions, and verify the LaTeX paper against the course handout.
 # CSPC_FinalProject
 # CSPC_FinalProject
