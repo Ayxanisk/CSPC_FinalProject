@@ -39,6 +39,13 @@ RANDOM_SEED = 20261121
 TEST_FRACTION = 0.20
 PLOT_ROW_LIMIT = 8000
 
+# Short names above are used by the beginner-friendly scripts. These aliases
+# keep the older project runner and tests working.
+DEFAULT_ARCHIVE = DATA_FILE
+TABLES_DIR = TABLE_FOLDER
+FIGURES_DIR = FIGURE_FOLDER
+SAMPLE_RATE_HZ = SAMPLE_RATE
+
 NEEDED_COLUMNS = [
     "trace_category",
     "source_id",
@@ -201,9 +208,16 @@ def split_by_event(data: pd.DataFrame, test_fraction=TEST_FRACTION,
     return train, test
 
 
-def analyze_distance(data: pd.DataFrame) -> dict:
+# Compatibility names used by the older runner and tests.
+_group_train_test_split = split_by_event
+_regression_metrics = calculate_errors
+
+
+def analyze_distance(data: pd.DataFrame,
+                     test_fraction: float = TEST_FRACTION,
+                     random_seed: int = RANDOM_SEED) -> dict:
     """Fit and compare the three RQ1 models."""
-    train, test = split_by_event(data)
+    train, test = split_by_event(data, test_fraction, random_seed)
 
     train_time = train["sp_time_s"].to_numpy()
     train_depth = train["source_depth_km"].to_numpy()
@@ -242,6 +256,11 @@ def analyze_distance(data: pd.DataFrame) -> dict:
         (test_time, test_depth),
         *depth_numbers,
     )
+
+    # Names used by the expanded RQ3-RQ6 scripts.
+    test["predicted_baseline_km"] = test["linear_prediction"]
+    test["predicted_quadratic_km"] = test["quadratic_prediction"]
+    test["predicted_depth_aware_km"] = test["depth_prediction"]
 
     metric_rows = []
     model_list = [
@@ -296,6 +315,9 @@ def analyze_distance(data: pd.DataFrame) -> dict:
     }
 
 
+analyse_distance = analyze_distance
+
+
 def median_snr(text):
     """Read a three-component SNR value and return its median."""
     if pd.isna(text):
@@ -311,6 +333,9 @@ def median_snr(text):
 
     numbers = np.array(number_strings, dtype=float)
     return float(np.median(numbers))
+
+
+_median_component_snr = median_snr
 
 
 def prepare_snr_data(data: pd.DataFrame) -> pd.DataFrame:
@@ -344,7 +369,7 @@ def prepare_snr_data(data: pd.DataFrame) -> pd.DataFrame:
         & (data["source_distance_km"] >= 0)
     )
 
-    return data.loc[
+    result = data.loc[
         keep_rows,
         [
             "source_id",
@@ -353,7 +378,10 @@ def prepare_snr_data(data: pd.DataFrame) -> pd.DataFrame:
             "source_depth_km",
             "snr_median_db",
         ],
-    ].reset_index(drop=True)
+    ].copy()
+    # Older project modules use this descriptive name.
+    result["snr_trace_median_db"] = result["snr_median_db"]
+    return result.reset_index(drop=True)
 
 
 def snr_model(inputs, intercept, magnitude_slope,
@@ -449,9 +477,14 @@ def analyze_snr(data: pd.DataFrame) -> dict:
     }
 
 
-def make_plots(distance_result: dict, snr_result: dict) -> None:
+analyse_snr = analyze_snr
+
+
+def make_plots(distance_result: dict, snr_result: dict,
+               figure_folder: Path = FIGURE_FOLDER) -> None:
     """Make and save one plot for RQ1 and one plot for RQ2."""
-    FIGURE_FOLDER.mkdir(parents=True, exist_ok=True)
+    figure_folder = Path(figure_folder)
+    figure_folder.mkdir(parents=True, exist_ok=True)
 
     test = distance_result["test_data"]
     plot_rows = test.head(PLOT_ROW_LIMIT)
@@ -502,7 +535,7 @@ def make_plots(distance_result: dict, snr_result: dict) -> None:
     right.set_title("Depth-aware model residuals")
 
     fig.tight_layout()
-    fig.savefig(FIGURE_FOLDER / "rq1_distance_diagnostics.png", dpi=180)
+    fig.savefig(figure_folder / "rq1_distance_diagnostics.png", dpi=180)
     plt.close(fig)
 
     events = snr_result["events"]
@@ -547,7 +580,7 @@ def make_plots(distance_result: dict, snr_result: dict) -> None:
     axis.legend(frameon=False)
 
     fig.tight_layout()
-    fig.savefig(FIGURE_FOLDER / "rq2_snr_magnitude.png", dpi=180)
+    fig.savefig(figure_folder / "rq2_snr_magnitude.png", dpi=180)
     plt.close(fig)
 
 
@@ -573,10 +606,15 @@ def make_summary(data: pd.DataFrame, distance_data: pd.DataFrame,
     return pd.DataFrame(rows)
 
 
-def run_analysis(file_path: Path = DATA_FILE) -> None:
+def run_analysis(file_path: Path = DATA_FILE,
+                 tables_dir: Path = TABLE_FOLDER,
+                 figures_dir: Path = FIGURE_FOLDER,
+                 random_seed: int = RANDOM_SEED) -> dict:
     """Run the complete analysis and write tables and plots."""
-    TABLE_FOLDER.mkdir(parents=True, exist_ok=True)
-    FIGURE_FOLDER.mkdir(parents=True, exist_ok=True)
+    tables_dir = Path(tables_dir)
+    figures_dir = Path(figures_dir)
+    tables_dir.mkdir(parents=True, exist_ok=True)
+    figures_dir.mkdir(parents=True, exist_ok=True)
 
     data = load_metadata(file_path)
     distance_data = prepare_distance_data(data)
@@ -585,25 +623,25 @@ def run_analysis(file_path: Path = DATA_FILE) -> None:
     if distance_data.empty:
         raise ValueError("No valid rows were found for RQ1")
 
-    distance_result = analyze_distance(distance_data)
+    distance_result = analyze_distance(distance_data, random_seed=random_seed)
     snr_result = analyze_snr(snr_data)
 
     # Save the RQ2 numbers for plotting after the fit.
     snr_result["model_numbers"] = snr_result["model_table"]["estimate"].to_numpy()
 
     summary = make_summary(data, distance_data, snr_data, snr_result)
-    summary.to_csv(TABLE_FOLDER / "dataset_summary.csv", index=False)
+    summary.to_csv(tables_dir / "dataset_summary.csv", index=False)
     distance_result["metrics"].to_csv(
-        TABLE_FOLDER / "rq1_model_metrics.csv", index=False
+        tables_dir / "rq1_model_metrics.csv", index=False
     )
     distance_result["parameters"].to_csv(
-        TABLE_FOLDER / "rq1_model_parameters.csv", index=False
+        tables_dir / "rq1_model_parameters.csv", index=False
     )
     snr_result["model_table"].to_csv(
-        TABLE_FOLDER / "rq2_snr_model.csv", index=False
+        tables_dir / "rq2_snr_model.csv", index=False
     )
     snr_result["fit_metrics"].to_csv(
-        TABLE_FOLDER / "rq2_fit_metrics.csv", index=False
+        tables_dir / "rq2_fit_metrics.csv", index=False
     )
 
     software = pd.DataFrame([
@@ -613,9 +651,9 @@ def run_analysis(file_path: Path = DATA_FILE) -> None:
         {"package": "pandas", "version": pd.__version__},
         {"package": "matplotlib", "version": matplotlib.__version__},
     ])
-    software.to_csv(TABLE_FOLDER / "software_versions.csv", index=False)
+    software.to_csv(tables_dir / "software_versions.csv", index=False)
 
-    make_plots(distance_result, snr_result)
+    make_plots(distance_result, snr_result, figures_dir)
 
     print("\nDataset sample sizes")
     print(summary.to_string(index=False))
@@ -631,6 +669,12 @@ def run_analysis(file_path: Path = DATA_FILE) -> None:
 
     print("\nSoftware versions")
     print(software.to_string(index=False))
+
+    return {
+        "summary": summary,
+        "distance": distance_result,
+        "snr": snr_result,
+    }
 
 
 def main() -> None:
