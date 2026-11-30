@@ -1,0 +1,2 @@
+events,slope_km_per_s,slope_ci95_low,slope_ci95_high,intercept_km,assumed_vp_vs,implied_vp_km_per_s,implied_vp_ci95_low,implied_vp_ci95_high,bootstrap_draws
+441686,8.161875408884175,8.14874441695712,8.174511942370856,-4.068204563843842,1.73,5.9581690484854475,5.948583424378698,5.967393717930725,1000
