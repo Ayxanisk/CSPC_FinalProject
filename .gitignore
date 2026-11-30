@@ -20,3 +20,4 @@ data/interim/
 *.out
 *.synctex.gz
 *.toc
+data/raw/merge.csv

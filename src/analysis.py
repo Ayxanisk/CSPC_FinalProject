@@ -2,7 +2,7 @@
 
 The supplied archive contains a CSV of metadata, not waveform arrays. This
 script therefore analyzes arrival-pick metadata and SNR labels; it does not run
-FFT or waveform classification.
+FFT or waveform classification (see waveform_fft.py for that).
 """
 
 from __future__ import annotations

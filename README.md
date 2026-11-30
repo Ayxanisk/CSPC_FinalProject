@@ -1,63 +1,58 @@
-# STEAD Metadata Project
+# STEAD capstone: what can seismic metadata and waveforms tell us?
 
-This project will study physical relationships in the metadata supplied with the
-STanford EArthquake Dataset (STEAD). The current data file is
-`data/raw/merge.csv.zip`.
+Dataset: [STEAD - Stanford Earthquake Dataset](https://www.kaggle.com/datasets/isevilla/stanford-earthquake-dataset-stead)
+(~1.2 M three-component, 60 s, 100 Hz traces: local earthquakes and noise).
 
-## Current scope
+## Research questions
 
-The supplied archive contains a metadata CSV, not the waveform HDF5 file. It
-supports analyses of event distance, P/S arrival picks, magnitude, depth, and
-signal-to-noise ratio (SNR). It does not support FFT or waveform-based
-earthquake/noise classification. The proposed questions and analysis plan are in
-[`docs/research_questions.md`](docs/research_questions.md).
+| # | Question | Data | Method | Output |
+|---|----------|------|--------|--------|
+| RQ1 | Can the distance to an earthquake be estimated from the S-P arrival time? Do curvature or depth help? | CSV | linear / quadratic / depth-aware fits, split by `source_id` | `rq1_*` |
+| RQ2 | How much does SNR rise per unit of ML magnitude after adjusting for distance and depth? | CSV | event-level regression with 95 % CI | `rq2_*` |
+| RQ3 | Where (at which distances) is the S-P distance estimate best / worst? | CSV | MAE per distance range on held-out events | `rq3_*` |
+| RQ4 | What km-per-second factor links S-P time to distance, and how certain is it? | CSV | bootstrap over earthquakes; implied Vp for Vp/Vs = 1.73 | `rq4_*` |
+| RQ5 | Can ML magnitude be estimated from SNR, distance and depth? | CSV | mean baseline vs linear vs gradient boosting, held-out events | `rq5_*` |
+| RQ6 | For which magnitude / distance combinations do traces become low-SNR (< 10 dB)? | CSV | share of low-SNR traces per cell | `rq6_*` |
+| RQ7 | How do earthquake and noise spectra differ? | HDF5 | FFT, band energies, mean spectra | `rq7_*` |
+| RQ8 | Can FFT features separate earthquakes from noise, and does spectral shape add anything beyond plain energy? | HDF5 | energy-only logistic baseline vs random forest on FFT features, group-aware split | `rq8_*` |
 
-## Dataset snapshot
+RQ1-RQ6 need only the metadata CSV (`merge.csv.zip`). RQ7-RQ8 also need `merge.hdf5`;
+a balanced random sample (default 2000 traces per class) is read, so memory use stays small.
 
-The archive has 1,265,657 metadata rows: 1,030,231 local-earthquake traces and
-235,426 noise traces. The noise rows do not have earthquake magnitude, distance,
-arrival-pick, or SNR values. Among earthquake rows, 724,824 use the local
-magnitude scale (`ml`). The analysis applies additional complete-case filters;
-its final sample counts are written to `results/tables/dataset_summary.csv`.
+## Layout
 
-## Reproducing the analysis
+```
+src/analysis.py           RQ1-RQ2 (original analysis)
+src/extended_analysis.py  RQ3-RQ6
+src/waveform_fft.py       RQ7-RQ8 (FFT + classifier)
+src/synthetic.py          tiny fake STEAD-like data for demos and tests
+src/run_all.py            one command for everything
+tests/                    pytest checks (leakage-free split, FFT frequency, ...)
+data/raw/                 put merge.csv.zip and merge.hdf5 here (not committed)
+results/tables, results/figures   generated outputs
+```
 
-The requested scientific packages and Snakemake are pinned in
-[`requirements.txt`](requirements.txt). From the repository root, install them
-in a Python 3.11 environment with `python -m venv .venv` and
-`.venv/bin/python -m pip install -r requirements.txt`, then run
-`.venv/bin/snakemake --cores 1`. The workspace points Pylance at this `.venv`.
-The workflow writes tables to `results/tables/` and figures to
-`results/figures/`.
-If the user's cache directory is read-only, set `XDG_CACHE_HOME` to a writable
-location before running Snakemake (for example, `XDG_CACHE_HOME=/tmp/snakemake-cache`).
+## How to run
 
-## Current analysis snapshot
+```bashё
+pip install -r requirements.txt
+python -m pytest                                   # sanity checks, ~5 s
+python src/run_all.py --demo                       # synthetic data, no download
+python src/run_all.py --archive data/raw/merge.csv.zip                       # RQ1-RQ6
+python src/run_all.py --archive data/raw/merge.csv.zip --hdf5 data/raw/merge.hdf5   # + RQ7-RQ8
+```
 
-- RQ1: the depth-aware model achieved held-out MAE 4.871 km, RMSE 9.663 km, and
-  R² 0.9606. The linear timing-only model achieved 5.823 km, 11.281 km, and
-  0.9464 respectively.
-- RQ2: after event-level aggregation and adjustment for distance and depth, the
-  fitted ML coefficient was +8.659 dB per magnitude unit (95% CI 8.613 to
-  8.705; model-based p < 0.001). The event-level model R² was 0.349.
+## Method notes and limitations
 
-The analysis was rerun with the requested NumPy, SciPy, pandas, and Matplotlib
-pins. Actual versions are recorded in `results/tables/software_versions.csv`.
-
-## Source
-
-The project page supplied by the team is
-[Stanford Earthquake Dataset (STEAD) on Kaggle](https://www.kaggle.com/datasets/isevilla/stanford-earthquake-dataset-stead?resource=download).
-The STEAD dataset and its data-access notes are maintained by the original
-authors at [smousavi05/STEAD](https://github.com/smousavi05/STEAD). The dataset
-paper is Mousavi et al. (2019), “STanford EArthquake Dataset (STEAD): A Global
-Data Set of Seismic Signals for AI,” *IEEE Access*,
-[doi:10.1109/ACCESS.2019.2947848](https://doi.org/10.1109/ACCESS.2019.2947848).
-
-## Status
-
-The research questions, analysis code, initial results, figures, and paper
-draft are in place. The public GitHub URL, team author/contribution details,
-pytest tests, and any further revisions remain to be completed.
-# CSPC_FinalProject
-# CSPC_FinalProject
+- Traces of one earthquake are recorded at many stations. Every train/test split is done
+  by earthquake (`source_id`), and the SNR regression is fitted on one row per event,
+  otherwise metrics and p-values would be too optimistic.
+- Only `ML` magnitudes are used for RQ2/RQ5/RQ6; magnitude types are not comparable.
+- `source_distance_km` is epicentral distance, so S-P time ignores depth to first order;
+  this is why RQ1 compares a depth-aware variant.
+- RQ4 assumes Vp/Vs = 1.73 only to convert the slope into a P velocity; the slope itself is assumption-free.
+- RQ5 is "magnitude from amplitude", so a good score is partly expected: SNR is amplitude-derived.
+- RQ8 uses the full 60 s window. Earthquake traces contain pre-event noise, so the task is easier
+  than real-time detection; do not read the accuracy as an operational detector score.
+- Demo results come from synthetic data with hand-set relationships. They only prove the code
+  runs; they are not seismology findings.

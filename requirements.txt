@@ -1,6 +1,7 @@
-numpy==1.26.4
-scipy==1.13.0
-matplotlib==3.8.4
-pandas==2.2.1
-snakemake==7.32.4
-pulp==2.7.0
+numpy
+pandas
+scipy
+matplotlib
+scikit-learn
+h5py
+pytest
