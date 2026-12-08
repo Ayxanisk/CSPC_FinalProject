@@ -1,7 +1,7 @@
 """Tiny synthetic STEAD-like data generator.
 
-It exists so the whole pipeline (and the unit tests) can run without the 80+ GB
-Kaggle download. The numbers it produces are NOT real seismology results; the
+It exists so the whole pipeline (and the unit tests) can run without the
+real STEAD archive. The numbers it produces are NOT real seismology results; the
 relationships are put in by hand (distance ~ 8 km/s * S-P time, SNR rising with
 magnitude, ...) so we can check that the code recovers them.
 """
@@ -13,7 +13,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-TRACE_LENGTH = 6_000
 SAMPLE_RATE_HZ = 100.0
 TRUE_KM_PER_SP_SECOND = 8.0
 
@@ -78,33 +77,3 @@ def write_synthetic_archive(path: Path, **kwargs) -> pd.DataFrame:
     metadata = make_synthetic_metadata(**kwargs)
     metadata.to_csv(path, index=False, compression="zip")
     return metadata
-
-
-def _synthetic_waveform(rng: np.random.Generator, row: pd.Series) -> np.ndarray:
-    """Coloured noise, plus P and S wavelets when the row is an earthquake."""
-    wave = rng.normal(0, 1, (TRACE_LENGTH, 3))
-    kernel = np.ones(5) / 5
-    wave = np.stack([np.convolve(wave[:, c], kernel, mode="same") for c in range(3)], axis=1)
-    if row["trace_category"] == "earthquake_local":
-        amplitude = 0.8 * 10 ** (0.4 * row["source_magnitude"]) / (1 + row["source_distance_km"] / 30)
-        for onset, frequency, gain in [
-            (int(row["p_arrival_sample"]), 8.0, 1.0),
-            (int(row["s_arrival_sample"]), 4.0, 1.8),
-        ]:
-            t = np.arange(TRACE_LENGTH - onset) / SAMPLE_RATE_HZ
-            wavelet = np.sin(2 * np.pi * frequency * t) * np.exp(-t / 4.0)
-            wave[onset:, :] += amplitude * gain * wavelet[:, None] * rng.normal(1, 0.2, 3)
-    return wave.astype(np.float32)
-
-
-def write_synthetic_hdf5(path: Path, metadata: pd.DataFrame, seed: int = 0) -> None:
-    """Write a STEAD-style HDF5 file: group 'data', one (6000, 3) dataset per trace_name."""
-    import h5py
-
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    rng = np.random.default_rng(seed)
-    with h5py.File(path, "w") as handle:
-        group = handle.create_group("data")
-        for _, row in metadata.iterrows():
-            group.create_dataset(row["trace_name"], data=_synthetic_waveform(rng, row))

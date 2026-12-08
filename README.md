@@ -4,13 +4,12 @@ This student project analyzes the supplied STEAD metadata archive. It uses
 pandas to read and filter data, NumPy for calculations, SciPy for fitting, and
 Matplotlib for plots.
 
-> **Important:** `data/raw/merge.csv.zip` contains metadata only. It does not
-> contain waveform or HDF5 files, so the basic analysis does **not** perform
-> FFT or waveform-based machine learning.
+> **Important:** `data/raw/merge.csv.zip` contains metadata only (no waveform
+> arrays), so every analysis in this project works on the metadata table.
 
 ## Research questions and current status
 
-The project defines eight research questions:
+The project defines six research questions:
 
 | Question | What it answers | Status |
 |---|---|---|
@@ -20,11 +19,8 @@ The project defines eight research questions:
 | RQ4 | What S-P slope/velocity factor is implied, with uncertainty? | Implemented for metadata |
 | RQ5 | Can ML magnitude be predicted from SNR, distance, and depth? | Implemented for metadata |
 | RQ6 | Which magnitude/distance groups have low-SNR traces? | Implemented for metadata |
-| RQ7 | How do earthquake and noise FFT spectra differ? | Code implemented; needs the separate HDF5 waveform file |
-| RQ8 | Can FFT features distinguish earthquakes from noise? | Code implemented; needs the separate HDF5 waveform file |
 
-At present, RQ1-RQ6 answer questions in the supplied metadata. RQ7-RQ8 are
-optional waveform extensions because `merge.csv.zip` contains no waveform arrays.
+All six questions are answered from the supplied metadata.
 The full question design is documented in
 [`docs/research_questions.md`](docs/research_questions.md).
 
@@ -78,7 +74,6 @@ The metadata workflow writes CSV tables to `results/tables/` and PNG plots to
 - RQ4: `rq4_velocity_factor.csv`
 - RQ5: `rq5_magnitude_metrics.csv` and `rq5_magnitude_prediction.png`
 - RQ6: `rq6_low_snr_by_cell.csv` and `rq6_low_snr_heatmap.png`
-- RQ7-RQ8: generated only after supplying an HDF5 waveform file.
 
 ## Dataset
 
@@ -91,8 +86,7 @@ Source: [STEAD on Kaggle](https://www.kaggle.com/datasets/isevilla/stanford-eart
 
 The project is technically suitable as a small, complete metadata science
 project. RQ1-RQ6 use pandas, NumPy, SciPy, statistics, curve fitting, bootstrap
-uncertainty, and visualisation. RQ7-RQ8 add FFT and machine learning when STEAD
-waveforms are available. This is not a complete submission-ready package until
+uncertainty, gradient boosting, and visualisation. This is not a complete submission-ready package until
 the team materials below are completed:
 
 - Confirm the team registration and 4-6 member composition with at least three
@@ -102,8 +96,7 @@ the team materials below are completed:
 - Replace all author, institution, email, repository-link, and contribution
   placeholders in `stead_research_paper.tex`.
 - Include one clear 5-6 page main paper story. RQ1-RQ2 should remain the core;
-  RQ3-RQ6 are supporting analyses and RQ7-RQ8 should appear only if waveforms are
-  obtained and run.
+  RQ3-RQ6 are supporting analyses.
 - Add the exact public GitHub link to the paper and to a `.txt` file in the final
   Moodle ZIP.
 - Compile the PDF and verify every result and figure is reproducible.

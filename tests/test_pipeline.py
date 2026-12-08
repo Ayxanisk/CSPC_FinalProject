@@ -4,7 +4,6 @@ import pytest
 import analysis
 import extended_analysis as ext
 import synthetic
-import waveform_fft as wf
 
 
 @pytest.fixture(scope="module")
@@ -57,25 +56,3 @@ def test_rq6_shares_are_probabilities(snr_data):
     table = ext.analyse_detectability(snr_data)
     assert table["share_low_snr"].between(0, 1).all()
     assert table["n_traces"].sum() == len(snr_data)
-
-
-def test_fft_finds_the_right_frequency():
-    t = np.arange(6000) / 100.0
-    wave = np.sin(2 * np.pi * 5.0 * t)[None, :, None].repeat(3, axis=2)
-    features, freqs, _ = wf.spectral_features(wave)
-    dominant = features[0, wf.FEATURE_NAMES.index("dominant_freq_hz")]
-    assert abs(dominant - 5.0) < 0.1
-
-
-def test_waveform_classifier_on_synthetic_hdf5(tmp_path):
-    metadata = synthetic.make_synthetic_metadata(n_events=40, n_noise=120, seed=2)
-    csv_path = tmp_path / "merge.csv.zip"
-    metadata.to_csv(csv_path, index=False, compression="zip")
-    h5_path = tmp_path / "merge.hdf5"
-    synthetic.write_synthetic_hdf5(h5_path, metadata, seed=2)
-
-    index = wf.load_waveform_index(csv_path, per_class=100, seed=3)
-    extracted = wf.extract_features(h5_path, index)
-    result = wf.classify_earthquake_vs_noise(extracted["features"], index, random_seed=3)
-    auc = result["metrics"].set_index("model").loc["fft_random_forest", "roc_auc"]
-    assert auc > 0.8
