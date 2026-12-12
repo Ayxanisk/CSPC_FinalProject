@@ -89,12 +89,10 @@ project. RQ1-RQ6 use pandas, NumPy, SciPy, statistics, curve fitting, bootstrap
 uncertainty, gradient boosting, and visualisation. This is not a complete submission-ready package until
 the team materials below are completed:
 
-- Confirm the team registration and 4-6 member composition with at least three
-  specialties represented.
 - Confirm that STEAD is on the approved dataset list or has written approval.
   Approval cannot be inferred from the project files.
-- Replace all author, institution, email, repository-link, and contribution
-  placeholders in `stead_research_paper.tex`.
+- Replace the contribution placeholders in `stead_research_paper.tex` and in
+  the table below (authors, emails and the repository link are filled in).
 - Include one clear 5-6 page main paper story. RQ1-RQ2 should remain the core;
   RQ3-RQ6 are supporting analyses.
 - Add the exact public GitHub link to the paper and to a `.txt` file in the final
@@ -109,10 +107,12 @@ this placeholder table before submission.
 
 | Team member | Contribution |
 |---|---|
-| Member 1 | Add verified contribution |
-| Member 2 | Add verified contribution |
-| Member 3 | Add verified contribution |
-| Member 4-6, if registered | Add verified contribution |
+| Ayxan Iskandarli (a.iskandarli@ufaz.az) | Add verified contribution |
+| Fuad Hacıyev (f.hajiyev@ufaz.az) | Add verified contribution |
+| Arshad Huseynzada (a.huseynzada@ufaz.az) | Add verified contribution |
+| Rasul Aliyev (r.aliyev3@ufaz.az) | Add verified contribution |
+| Tamerlan Gromov (t.gromov@ufaz.az) | Add verified contribution |
+| Polad Mammadov (p.mammadov1@ufaz.az) | Add verified contribution |
 
 ## What to submit
 
